@@ -8,20 +8,31 @@ const port = process.env.PORT;
 app.use(cors())
 app.use(express.json())
 
-const myusers = require("./users.json");
+//postgress
+const { Client } = require("pg")
+const con = new Client({
+    host: "localhost",
+    user: "postgres",
+    port: 5432,
+    password: "armaan",
+    database: "first"
+})
+con.connect().then(() => console.log("connected to db"));
 
-//function for checking user id pass
-const checks = (user) => {
-    const { name, password } = user;
 
-    const find = myusers.find(u => u.name === name && u.password === password);
+app.post('/signup',(req, res) => {
+    const {name, password} = req.body;
 
-    if(find){
-        return {"success": true, "message": "User credentials verified"}
-    }else{
-        return {"success": false, "message": "Incorrect User credentials"}
-    } 
-}
+    let query=`INSERT INTO armaan (name, password) VALUES ($1, $2)`;
+    con.query(query, [name, password], (err, result) => {
+        if(err){
+            console.log(err)
+        }else{
+            console.log(result)
+        }
+    });
+})
+
 
 app.post("/login", (req, res) => {
 
@@ -34,16 +45,31 @@ app.post("/login", (req, res) => {
         });
     }
 
-    const result = checks(req.body);
-    console.log(result)
-    res.json(result);
-})
 
-// app.get("/login", (req, res) => {
-//     myusers.map(u => {
-//         console.log(u.name);
-//     })
-// })
+        let myusers;
+    
+        //for db
+        let query = `SELECT * FROM  armaan`;
+        return con.query(query, (err, result) => {
+            if(err){
+                console.log(err)
+            }else{
+                console.log(result.rows)
+                myusers = result.rows;
+                const find = myusers.find(u => u.name === name && u.password === password);
+            
+                if(find){
+                    fresult =  {"success": true, "message": "User credentials verified"}
+                    console.log(fresult)
+                    res.json(fresult);
+                }else{
+                    fresult = {"success": false, "message": "Incorrect User credentials"}
+                    console.log(fresult)
+                    res.json(fresult);
+                } 
+            }
+        }); 
+})
 
 app.listen(port, () => {
     console.log(`server started at port ${port}`)
